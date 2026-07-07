@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+outputs/
+*.ckpt
+*.safetensors
+.venv/
+venv/
+.DS_Store
+
+# Large raw data files (not needed to run the system)
+data/real/product_info.csv
+data/real/reviews_*.csv

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>structllm-advisory — How it was built</title>
+<style>
+  :root {
+    --paper:#ffffff; --bg:#fbfbfb; --panel:#f4f4f4;
+    --line:#e6e6e6; --line2:#d2d2d2;
+    --ink:#121212; --ink2:#3c3c3c; --ink3:#6e6e6e; --ink4:#a0a0a0; --ink5:#c8c8c8;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.04),0 2px 5px rgba(0,0,0,.03);
+    --shadow-md:0 4px 14px rgba(0,0,0,.07),0 10px 30px rgba(0,0,0,.05);
+    --shadow-lg:0 16px 48px rgba(0,0,0,.10),0 3px 10px rgba(0,0,0,.05);
+    --radius:16px; --radius-sm:10px;
+    --mono:"SFMono-Regular","JetBrains Mono",ui-monospace,Consolas,Menlo,monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --ease:cubic-bezier(.16,1,.3,1);
+    --ease-bounce:cubic-bezier(.34,1.56,.64,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+  ::selection{background:#e2e2e2;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important;}
+    #field{display:none;}
+  }
+
+  .progress{position:fixed;top:0;left:0;height:2.5px;background:var(--ink);width:0;z-index:100;}
+
+  .pagelink{position:fixed;top:26px;right:30px;z-index:95;display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:13px;font-weight:500;color:var(--ink);background:var(--paper);border:1px solid var(--line2);border-radius:22px;padding:9px 18px;text-decoration:none;box-shadow:var(--shadow-sm);transition:all .3s var(--ease);}
+  .pagelink:hover{background:var(--ink);color:var(--paper);border-color:var(--ink);transform:translateY(-2px);box-shadow:var(--shadow-md);}
+  .pagelink svg{transition:transform .3s var(--ease);}
+  .pagelink:hover svg{transform:translateX(3px);}
+  @media (max-width:860px){.pagelink{top:auto;bottom:20px;right:20px;}}
+
+  .dots{position:fixed;right:26px;top:50%;transform:translateY(-50%);z-index:90;display:flex;flex-direction:column;gap:15px;}
+  .dot{width:9px;height:9px;border-radius:50%;background:transparent;border:1.5px solid var(--ink4);cursor:pointer;padding:0;transition:all .3s var(--ease);position:relative;}
+  .dot:hover{transform:scale(1.4);border-color:var(--ink);}
+  .dot.active{background:var(--ink);border-color:var(--ink);transform:scale(1.25);}
+  @media (max-width:860px){.dots{display:none;}}
+
+  section{padding:130px 40px;max-width:1020px;margin:0 auto;position:relative;}
+  @media (max-width:860px){section{padding:85px 22px;}}
+
+  .reveal{opacity:0;transform:translateY(34px);transition:opacity 1s var(--ease),transform 1s var(--ease);}
+  .reveal.in{opacity:1;transform:none;}
+  .reveal.d1{transition-delay:.09s;}.reveal.d2{transition-delay:.18s;}
+  .reveal.d3{transition-delay:.27s;}.reveal.d4{transition-delay:.36s;}
+
+  .eyebrow{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.15em;color:var(--ink4);margin-bottom:22px;display:flex;align-items:center;gap:12px;}
+  .eyebrow::before{content:"";width:26px;height:1.5px;background:var(--ink);display:inline-block;transform:scaleX(0);transform-origin:left;transition:transform .8s var(--ease) .3s;}
+  .reveal.in .eyebrow::before, .eyebrow.in::before{transform:scaleX(1);}
+
+  h2{font-size:clamp(27px,4.2vw,42px);font-weight:720;letter-spacing:-.03em;line-height:1.1;color:var(--ink);margin-bottom:18px;}
+  .section-lead{font-size:clamp(15px,1.8vw,18px);color:var(--ink3);max-width:60ch;line-height:1.65;}
+
+  /* ================= HERO ================= */
+  .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;max-width:1020px;margin:0 auto;padding:60px 40px;position:relative;}
+  #field{position:fixed;inset:0;z-index:-1;opacity:.55;}
+  .hero-tag{font-family:var(--mono);font-size:13px;color:var(--ink3);margin-bottom:30px;opacity:0;animation:fadeUp .9s var(--ease) .15s forwards;display:flex;align-items:center;gap:10px;}
+  .hero-tag b{color:var(--ink);font-weight:600;}
+  .hero-tag .pulse{width:7px;height:7px;border-radius:50%;background:var(--ink);animation:blink 2.4s ease infinite;}
+  @keyframes blink{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.25;transform:scale(.8);}}
+  .hero h1{font-size:clamp(40px,7.4vw,82px);font-weight:740;letter-spacing:-.038em;line-height:1.0;color:var(--ink);max-width:14ch;}
+  .hero h1 .w{display:inline-block;overflow:hidden;vertical-align:top;}
+  .hero h1 .w span{display:inline-block;transform:translateY(110%);animation:wordUp 1s var(--ease) forwards;}
+  @keyframes wordUp{to{transform:none;}}
+  .hero .lede{margin-top:32px;font-size:clamp(16px,2.2vw,21px);color:var(--ink3);max-width:56ch;line-height:1.55;opacity:0;animation:fadeUp 1s var(--ease) 1.05s forwards;}
+  .hero-stats{margin-top:56px;display:flex;flex-wrap:wrap;gap:14px;opacity:0;animation:fadeUp 1s var(--ease) 1.25s forwards;}
+  .hs{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:var(--shadow-sm);padding:18px 26px;transition:transform .4s var(--ease-bounce),box-shadow .4s var(--ease);cursor:default;}
+  .hs:hover{transform:translateY(-4px) rotate(-.5deg);box-shadow:var(--shadow-md);}
+  .hs .n{font-family:var(--mono);font-size:30px;font-weight:620;letter-spacing:-.02em;color:var(--ink);}
+  .hs .l{font-size:12px;color:var(--ink4);margin-top:2px;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:none;}}
+  .scroll-cue{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10.5px;color:var(--ink4);letter-spacing:.12em;text-transform:uppercase;opacity:0;animation:fadeUp 1s ease 1.8s forwards;}
+  .scroll-cue::after{content:"";display:block;width:1.5px;height:30px;background:var(--ink3);margin:10px auto 0;animation:cue 1.9s var(--ease) infinite;}
+  @keyframes cue{0%{transform:scaleY(0);transform-origin:top;}45%{transform:scaleY(1);transform-origin:top;}55%{transform:scaleY(1);transform-origin:bottom;}100%{transform:scaleY(0);transform-origin:bottom;}}
+
+  /* floating geometric shapes (parallax) */
+  .shape{position:absolute;pointer-events:none;opacity:.5;}
+  .shape svg{display:block;}
+  .sq{animation:drift 14s ease-in-out infinite;}
+  .ci{animation:drift 18s ease-in-out infinite reverse;}
+  .tri{animation:spin 40s linear infinite;}
+  @keyframes drift{0%,100%{transform:translateY(0) rotate(0);}50%{transform:translateY(-22px) rotate(6deg);}}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ================= PROBLEM ================= */
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px;perspective:1200px;}
+  @media (max-width:860px){.three{grid-template-columns:1fr;}}
+  .pcard{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:30px 26px;transition:transform .18s ease-out,box-shadow .4s var(--ease);transform-style:preserve-3d;position:relative;overflow:hidden;}
+  .pcard::before{content:"";position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(100deg,transparent,rgba(0,0,0,.028),transparent);transform:skewX(-18deg);transition:left .7s var(--ease);}
+  .pcard:hover::before{left:130%;}
+  .pcard .icon{width:46px;height:46px;margin-bottom:20px;}
+  .pcard .icon svg{width:100%;height:100%;}
+  .pcard .icon .draw{stroke:var(--ink);stroke-width:1.6;fill:none;stroke-dasharray:200;stroke-dashoffset:200;transition:stroke-dashoffset 1.4s var(--ease) .3s;}
+  .pcard.in .icon .draw{stroke-dashoffset:0;}
+  .pcard h3{font-size:17.5px;font-weight:660;color:var(--ink);margin-bottom:9px;letter-spacing:-.012em;}
+  .pcard p{font-size:14px;color:var(--ink3);line-height:1.62;}
+
+  /* ================= PHILOSOPHY ================= */
+  .philosophy{background:var(--ink);color:var(--paper);border-radius:var(--radius);padding:clamp(40px,6.5vw,70px);box-shadow:var(--shadow-lg);position:relative;overflow:hidden;}
+  .philosophy .grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;animation:gridmove 24s linear infinite;}
+  @keyframes gridmove{to{background-position:44px 44px;}}
+  .philosophy .q{font-size:clamp(23px,3.8vw,36px);font-weight:660;letter-spacing:-.022em;line-height:1.26;position:relative;}
+  .philosophy .q .hl{color:#8a8a8a;}
+  .philosophy .attr{margin-top:26px;font-family:var(--mono);font-size:13px;color:#9a9a9a;position:relative;line-height:1.8;}
+
+  /* ================= ARCHITECTURE (SVG pipeline) ================= */
+  .pipe-wrap{margin-top:56px;position:relative;}
+  .pipe-svg{position:absolute;left:27px;top:0;height:100%;width:3px;z-index:1;}
+  .frow{display:grid;grid-template-columns:56px 1fr;gap:22px;position:relative;margin-bottom:18px;}
+  .fbullet{width:46px;height:46px;border-radius:13px;background:var(--paper);border:1.5px solid var(--line2);box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:620;color:var(--ink);z-index:2;transition:all .45s var(--ease-bounce);}
+  .frow.lit .fbullet{background:var(--ink);color:var(--paper);border-color:var(--ink);transform:scale(1.1);box-shadow:var(--shadow-md);}
+  .fcard{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:24px 26px;transition:transform .18s ease-out,box-shadow .4s var(--ease);position:relative;}
+  .fcard .ft{font-family:var(--mono);font-size:16px;font-weight:640;color:var(--ink);margin-bottom:6px;}
+  .fcard .fd{font-size:14.5px;color:var(--ink3);line-height:1.62;max-width:56ch;}
+  .fcard .ff{margin-top:13px;font-family:var(--mono);font-size:11.5px;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 13px;display:inline-block;}
+  .replay{margin-top:26px;font-family:var(--mono);font-size:12.5px;color:var(--ink2);background:var(--paper);border:1px solid var(--line2);border-radius:22px;padding:9px 20px;cursor:pointer;transition:all .3s var(--ease);}
+  .replay:hover{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+
+  /* ================= JOURNEY ================= */
+  .timeline{margin-top:56px;position:relative;padding-left:38px;}
+  .timeline::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:1.5px;background:var(--line2);}
+  .tprog{position:absolute;left:9px;top:8px;width:1.5px;background:var(--ink);height:0;}
+  .tstep{position:relative;margin-bottom:44px;}
+  .tstep::before{content:"";position:absolute;left:-38px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--ink4);transform:translateX(3.2px) scale(1);transition:all .45s var(--ease-bounce);}
+  .tstep.in::before{border-color:var(--ink);background:var(--ink);transform:translateX(3.2px) scale(1.25);}
+  .tstep .tnum{font-family:var(--mono);font-size:11px;color:var(--ink4);letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;}
+  .tstep h3{font-size:19.5px;font-weight:680;color:var(--ink);letter-spacing:-.016em;margin-bottom:8px;}
+  .tstep p{font-size:14.5px;color:var(--ink3);line-height:1.66;max-width:58ch;}
+  .tstep .tnote{margin-top:12px;font-size:13px;color:var(--ink2);border-left:2.5px solid var(--ink);padding-left:13px;font-weight:500;}
+
+  /* ================= LESSONS ================= */
+  .lessons{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:48px;}
+  @media (max-width:860px){.lessons{grid-template-columns:1fr;}}
+  .lesson{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:30px 28px;transition:transform .18s ease-out,box-shadow .4s var(--ease);position:relative;overflow:hidden;}
+  .lesson .lk{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink4);margin-bottom:15px;}
+  .lesson h3{font-size:18.5px;font-weight:670;color:var(--ink);letter-spacing:-.016em;margin-bottom:11px;line-height:1.26;}
+  .lesson p{font-size:14px;color:var(--ink3);line-height:1.66;}
+  .bars{margin-top:22px;}
+  .bar-row{display:grid;grid-template-columns:52px 1fr 54px;gap:12px;align-items:center;margin-bottom:10px;font-family:var(--mono);font-size:11.5px;color:var(--ink3);}
+  .bar-track{height:8px;background:var(--panel);border-radius:6px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--ink);border-radius:6px;width:0;transition:width 1.4s var(--ease) .4s;}
+  .bar-fill.faded{background:var(--ink4);}
+  .bar-val{text-align:right;color:var(--ink);font-weight:600;}
+
+  /* ================= RESULT ================= */
+  .result{background:var(--ink);color:var(--paper);border-radius:var(--radius);padding:clamp(44px,6.5vw,74px);box-shadow:var(--shadow-lg);text-align:center;position:relative;overflow:hidden;}
+  .result .rings{position:absolute;inset:0;pointer-events:none;}
+  .result .ring{position:absolute;border:1px solid rgba(255,255,255,.07);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);animation:ringPulse 5s var(--ease) infinite;}
+  .result .ring:nth-child(1){width:340px;height:340px;}
+  .result .ring:nth-child(2){width:560px;height:560px;animation-delay:1.2s;}
+  .result .ring:nth-child(3){width:800px;height:800px;animation-delay:2.4s;}
+  @keyframes ringPulse{0%,100%{opacity:.4;transform:translate(-50%,-50%) scale(.97);}50%{opacity:1;transform:translate(-50%,-50%) scale(1);}}
+  .result h2{color:var(--paper);position:relative;}
+  .result p{color:#9a9a9a;font-size:16px;max-width:52ch;margin:0 auto 44px;line-height:1.6;position:relative;}
+  .rstats{display:flex;flex-wrap:wrap;justify-content:center;gap:52px;position:relative;}
+  .rstat .n{font-family:var(--mono);font-size:36px;font-weight:620;letter-spacing:-.02em;color:var(--paper);}
+  .rstat .l{font-size:12.5px;color:#8a8a8a;margin-top:4px;}
+  .rstack{margin-top:48px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;position:relative;}
+  .rstack span{font-family:var(--mono);font-size:12px;color:#b8b8b8;border:1px solid #3a3a3a;border-radius:16px;padding:5px 14px;transition:all .3s var(--ease);}
+  .rstack span:hover{color:var(--ink);background:var(--paper);border-color:var(--paper);transform:translateY(-2px);}
+
+  footer{text-align:center;padding:56px 40px 76px;font-family:var(--mono);font-size:12px;color:var(--ink4);}
+  footer .rule{width:44px;height:1.5px;background:var(--line2);margin:0 auto 26px;}
+</style>
+</head>
+<body>
+
+<canvas id="field"></canvas>
+<div class="progress" id="progress"></div>
+<div class="dots" id="dots"></div>
+
+<a class="pagelink" href="files.html">
+  <span>Explore the files</span>
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7h8M8 4l3 3-3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</a>
+
+<!-- ================= HERO ================= -->
+<div class="hero" id="s-hero">
+  <div class="shape sq" style="top:14%;right:8%;" data-depth="30"><svg width="54" height="54" viewBox="0 0 54 54"><rect x="4" y="4" width="46" height="46" rx="9" fill="none" stroke="#d8d8d8" stroke-width="1.5"/></svg></div>
+  <div class="shape ci" style="bottom:22%;right:16%;" data-depth="55"><svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="none" stroke="#cfcfcf" stroke-width="1.5"/></svg></div>
+  <div class="shape tri" style="top:30%;left:-2%;" data-depth="40"><svg width="44" height="44" viewBox="0 0 44 44"><polygon points="22,5 40,38 4,38" fill="none" stroke="#dedede" stroke-width="1.5"/></svg></div>
+
+  <div class="hero-tag"><span class="pulse"></span><b>structllm-advisory</b>&nbsp;/&nbsp;a build log</div>
+  <h1 id="heroTitle">Putting a local model to work over real product data.</h1>
+  <div class="lede">A retrieval system that answers questions about structured product data with a locally served language model, and checks every answer against the records. Built one component at a time, then proven on real skincare products.</div>
+  <div class="hero-stats">
+    <div class="hs"><div class="n" data-count="308">0</div><div class="l">real products tested</div></div>
+    <div class="hs"><div class="n" data-count="5">0</div><div class="l">pipeline stages</div></div>
+    <div class="hs"><div class="n" data-count="3">0</div><div class="l">brands compared</div></div>
+    <div class="hs"><div class="n" data-count="0">0</div><div class="l">cloud dependencies</div></div>
+  </div>
+  <div class="scroll-cue">scroll</div>
+</div>
+
+<!-- ================= PROBLEM ================= -->
+<section id="s-problem">
+  <div class="shape ci" style="top:8%;right:2%;" data-depth="25"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="32" fill="none" stroke="#e2e2e2" stroke-width="1.5" stroke-dasharray="6 8"/></svg></div>
+  <div class="eyebrow reveal">The problem</div>
+  <h2 class="reveal d1">A team wants an LLM over their own data, on a real budget.</h2>
+  <p class="section-lead reveal d2">A small company has structured product data and wants a language model to reason over it: natural language search, comparisons, recommendations. The constraints are the hard part.</p>
+  <div class="three">
+    <div class="pcard reveal d1">
+      <div class="icon"><svg viewBox="0 0 46 46"><path class="draw" d="M8 30 L16 20 L24 26 L38 10 M30 10 h8 v8"/></svg></div>
+      <h3>Modest budget</h3><p>No room for a large GPU cluster or per token API bills that grow with every query.</p>
+    </div>
+    <div class="pcard reveal d2">
+      <div class="icon"><svg viewBox="0 0 46 46"><rect class="draw" x="8" y="14" width="30" height="22" rx="4"/><path class="draw" d="M15 14 v-3 a8 8 0 0 1 16 0 v3"/></svg></div>
+      <h3>No cloud dependency</h3><p>The data and the model stay on a local machine, under the team's own control.</p>
+    </div>
+    <div class="pcard reveal d3">
+      <div class="icon"><svg viewBox="0 0 46 46"><path class="draw" d="M23 5 L38 11 V22 C38 32 31 39 23 41 C15 39 8 32 8 22 V11 Z"/><path class="draw" d="M16 23 l5 5 l9 -10"/></svg></div>
+      <h3>Answers you can trust</h3><p>A model that invents a product or a price is worse than no model. Every answer needs to be grounded.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PHILOSOPHY ================= -->
+<section id="s-philosophy">
+  <div class="philosophy reveal d1">
+    <div class="grid-bg"></div>
+    <div class="q">Measure the cheap option <span class="hl">before</span> paying for the expensive one.</div>
+    <div class="attr">Applied at every stage. Lexical search before dense embeddings. The reranker only where a number earns it. A rule based judge before any heavier check.</div>
+  </div>
+</section>
+
+<!-- ================= ARCHITECTURE ================= -->
+<section id="s-arch">
+  <div class="shape sq" style="top:6%;left:-3%;" data-depth="35"><svg width="40" height="40" viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="7" fill="none" stroke="#dedede" stroke-width="1.5" transform="rotate(12 20 20)"/></svg></div>
+  <div class="eyebrow reveal">The architecture</div>
+  <h2 class="reveal d1">Five stages, and a query that travels through them.</h2>
+  <p class="section-lead reveal d2">Watch the signal travel. Retrieval and verification run on CPU, the language model runs locally through Ollama, and the pipeline only connects the pieces.</p>
+  <div class="pipe-wrap" id="pipewrap">
+    <svg class="pipe-svg" id="pipesvg" preserveAspectRatio="none">
+      <line id="pipeline-line" x1="1.5" y1="0" x2="1.5" y2="100%" stroke="#d2d2d2" stroke-width="1.5"/>
+      <circle id="pulse" r="5" cx="1.5" cy="0" fill="#121212" opacity="0"/>
+    </svg>
+    <div id="archrows"></div>
+    <button class="replay" id="replayBtn">Replay the signal</button>
+  </div>
+</section>
+
+<!-- ================= JOURNEY ================= -->
+<section id="s-journey">
+  <div class="shape ci" style="top:12%;right:-1%;" data-depth="45"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" fill="none" stroke="#d8d8d8" stroke-width="1.5"/></svg></div>
+  <div class="eyebrow reveal">How it was built</div>
+  <h2 class="reveal d1">The path was not a straight line.</h2>
+  <p class="section-lead reveal d2">Every component was understood before it was trusted, and one expensive detour taught more than a working feature would have.</p>
+  <div class="timeline" id="timeline"><div class="tprog" id="tprog"></div></div>
+</section>
+
+<!-- ================= LESSONS ================= -->
+<section id="s-lessons">
+  <div class="eyebrow reveal">Two results worth keeping</div>
+  <h2 class="reveal d1">The negative results taught the most.</h2>
+  <div class="lessons">
+    <div class="lesson reveal d1">
+      <div class="lk">Case study</div>
+      <h3>A general reranker hurt on this data.</h3>
+      <p>Adding a cross encoder reranker looked like an upgrade, until a stainless steel query started returning carbon steel. Measured on the attribute that mattered, precision fell by thirty points.</p>
+      <div class="bars">
+        <div class="bar-row"><span>before</span><div class="bar-track"><div class="bar-fill" data-w="96.7"></div></div><span class="bar-val">0.967</span></div>
+        <div class="bar-row"><span>after</span><div class="bar-track"><div class="bar-fill faded" data-w="66.7"></div></div><span class="bar-val">0.667</span></div>
+      </div>
+    </div>
+    <div class="lesson reveal d2">
+      <div class="lk">The deeper lesson</div>
+      <h3>A metric that cannot see the failure reports success.</h3>
+      <p>The first evaluation only checked the category and returned a perfect score, hiding the real problem one level down at the attribute. The wrong metric gave false confidence. The fix was measuring the thing that actually mattered, and only then did the truth show up in the numbers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESULT ================= -->
+<section id="s-result">
+  <div class="result reveal d1">
+    <div class="rings"><div class="ring"></div><div class="ring"></div><div class="ring"></div></div>
+    <h2>It runs, end to end, on real data.</h2>
+    <p>The full pipeline answers brand comparison questions across three skincare brands, grounded in real customer ratings, and packaged in a container with a web interface.</p>
+    <div class="rstats">
+      <div class="rstat"><div class="n" data-count="308">0</div><div class="l">real products</div></div>
+      <div class="rstat"><div class="n" data-count="3">0</div><div class="l">brands compared</div></div>
+      <div class="rstat"><div class="n" data-count="100" data-suffix="%">0</div><div class="l">answers verified</div></div>
+    </div>
+    <div class="rstack">
+      <span>Python</span><span>Sentence Transformers</span><span>Ollama</span><span>Qwen3</span><span>Flask</span><span>Docker</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="rule"></div>
+  structllm-advisory&nbsp;&nbsp;·&nbsp;&nbsp;local RAG over structured data&nbsp;&nbsp;·&nbsp;&nbsp;retrieval, local model, grounding check
+</footer>
+
+<script>
+/* ============ HERO TITLE: word-by-word rise ============ */
+(function(){
+  const el = document.getElementById("heroTitle");
+  const words = el.textContent.split(" ");
+  el.innerHTML = words.map((w,i)=>
+    '<span class="w"><span style="animation-delay:'+(0.4+i*0.07)+'s">'+w+'</span></span>'
+  ).join(" ");
+})();
+
+/* ============ CANVAS PARTICLE FIELD (monochrome dots + lines) ============ */
+(function(){
+  const c = document.getElementById("field");
+  const ctx = c.getContext("2d");
+  let W,H,pts=[],mouse={x:-999,y:-999};
+  const N = 46;
+  function resize(){
+    W = c.width = innerWidth; H = c.height = innerHeight;
+  }
+  resize();
+  addEventListener("resize", resize);
+  for(let i=0;i<N;i++){
+    pts.push({x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+              vx:(Math.random()-.5)*.28, vy:(Math.random()-.5)*.28,
+              r:Math.random()*1.6+.8});
+  }
+  addEventListener("mousemove", e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    for(const p of pts){
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;
+      if(p.y<0||p.y>H)p.vy*=-1;
+      // gentle mouse repel
+      const dx=p.x-mouse.x, dy=p.y-mouse.y, d=Math.hypot(dx,dy);
+      if(d<110){p.x+=dx/d*.6; p.y+=dy/d*.6;}
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,7);
+      ctx.fillStyle="rgba(20,20,20,.14)";
+      ctx.fill();
+    }
+    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+      const a=pts[i],b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<130){
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle="rgba(20,20,20,"+(0.05*(1-d/130))+")";
+        ctx.lineWidth=1;ctx.stroke();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ============ ARCHITECTURE ROWS ============ */
+const ARCH = [
+  ["1","User query","A natural language question about the products.",null],
+  ["2","Retriever","Finds the most relevant records. Dense embeddings understand meaning, not just keywords.","rag.py"],
+  ["3","Context","The retrieved records are formatted and handed to the model.","pipeline.py"],
+  ["4","Language model","A local model served by Ollama writes a grounded answer from the context.","llm.py"],
+  ["5","Judge","Every product and price in the answer is checked against the records.","judge.py"]
+];
+const rows = document.getElementById("archrows");
+ARCH.forEach(r=>{
+  const [n,t,d,f]=r;
+  const div=document.createElement("div");
+  div.className="frow";
+  div.innerHTML='<div><div class="fbullet">'+n+'</div></div>'+
+    '<div class="fcard"><div class="ft">'+t+'</div><div class="fd">'+d+'</div>'+
+    (f?'<div class="ff">'+f+'</div>':'')+'</div>';
+  rows.appendChild(div);
+});
+
+/* pulse animation: a dot travels down the line lighting each stage */
+let pulseRunning=false;
+function runPulse(){
+  if(pulseRunning) return;
+  pulseRunning=true;
+  const svg=document.getElementById("pipesvg");
+  const pulse=document.getElementById("pulse");
+  const wrap=document.getElementById("pipewrap");
+  const frows=[...wrap.querySelectorAll(".frow")];
+  frows.forEach(f=>f.classList.remove("lit"));
+  const H=rows.getBoundingClientRect().height;
+  svg.style.height=H+"px";
+  const bulletYs=frows.map(f=>{
+    const b=f.querySelector(".fbullet").getBoundingClientRect();
+    const w=rows.getBoundingClientRect();
+    return b.top-w.top+b.height/2;
+  });
+  const T=2800, start=performance.now();
+  pulse.setAttribute("opacity","1");
+  let lit=new Set();
+  function frame(now){
+    const t=Math.min(1,(now-start)/T);
+    const ease=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    const y=ease*H;
+    pulse.setAttribute("cy",y);
+    bulletYs.forEach((by,i)=>{
+      if(y>=by-6 && !lit.has(i)){lit.add(i);frows[i].classList.add("lit");}
+    });
+    if(t<1)requestAnimationFrame(frame);
+    else{pulse.setAttribute("opacity","0");pulseRunning=false;}
+  }
+  requestAnimationFrame(frame);
+}
+document.getElementById("replayBtn").addEventListener("click",runPulse);
+
+/* ============ JOURNEY ============ */
+const JOURNEY = [
+  ["Phase 1","Read every file, line by line","Before running anything, each core module was read and understood: how data is generated, how instruction examples are built, how retrieval and evaluation work.","Understanding first, execution second."],
+  ["Phase 2","Training hit the wall","A real fine tuning run was attempted on a free cloud GPU. It reached a good loss, then the session ran out of GPU time and the work was lost. The lesson: the free tool has limits, and training is only one box of the system.",null],
+  ["Phase 3","Build the retrieval system instead","The focus moved to the part that needs no GPU. A dense retriever was added and measured against the lexical baseline, and it clearly understood meaning where keywords failed.",null],
+  ["Phase 4","Add the model and the judge","A local model through Ollama became the generation stage, and a rule based judge was written to catch hallucinated products and wrong prices. The pieces were wired into one pipeline.",null],
+  ["Phase 5","Prove it on real data","308 real skincare products across three brands were converted and run through the full system. It compared brands by real ratings and prices, and the judge verified every answer.","The end to end proof."],
+  ["Phase 6","Package and serve","The system was containerized with Docker and given a web interface with a question box, so anyone can ask it directly.",null]
+];
+const tl=document.getElementById("timeline");
+JOURNEY.forEach(r=>{
+  const [num,title,body,note]=r;
+  const s=document.createElement("div");
+  s.className="tstep";
+  s.innerHTML='<div class="tnum">'+num+'</div><h3>'+title+'</h3><p>'+body+'</p>'+
+    (note?'<div class="tnote">'+note+'</div>':'');
+  tl.appendChild(s);
+});
+
+/* ============ SCROLL REVEAL ============ */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add("in");
+      // count-up
+      e.target.querySelectorAll?.("[data-count]").forEach(startCount);
+      if(e.target.matches?.("[data-count]"))startCount(e.target);
+      // bars
+      e.target.querySelectorAll?.(".bar-fill").forEach(b=>{
+        b.style.width=b.dataset.w+"%";
+      });
+      // arch pulse triggers once when arch enters
+      if(e.target.id==="pipewrap"||e.target.closest?.("#s-arch")===e.target){}
+    }
+  });
+},{threshold:.15,rootMargin:"0px 0px -8% 0px"});
+document.querySelectorAll(".reveal,.tstep,.pcard,.lesson").forEach(el=>io.observe(el));
+
+/* arch section observer: start pulse when visible */
+const archIO=new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){ setTimeout(runPulse,500); archIO.disconnect(); }});
+},{threshold:.25});
+archIO.observe(document.getElementById("s-arch"));
+
+/* ============ COUNT-UP ============ */
+const counted=new WeakSet();
+function startCount(el){
+  if(counted.has(el))return;
+  counted.add(el);
+  const target=+el.dataset.count, suffix=el.dataset.suffix||"";
+  const T=1400, start=performance.now();
+  function f(now){
+    const t=Math.min(1,(now-start)/T);
+    const ease=1-Math.pow(1-t,3);
+    el.textContent=Math.round(ease*target)+suffix;
+    if(t<1)requestAnimationFrame(f);
+  }
+  requestAnimationFrame(f);
+}
+document.querySelectorAll(".hero [data-count]").forEach(el=>{
+  setTimeout(()=>startCount(el),1400);
+});
+
+/* ============ 3D TILT on cards ============ */
+document.querySelectorAll(".pcard,.fcard,.lesson").forEach(card=>{
+  card.addEventListener("mousemove",e=>{
+    const r=card.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width-.5;
+    const y=(e.clientY-r.top)/r.height-.5;
+    card.style.transform="perspective(900px) rotateX("+(-y*4)+"deg) rotateY("+(x*5)+"deg) translateY(-3px)";
+    card.style.boxShadow="var(--shadow-md)";
+  });
+  card.addEventListener("mouseleave",()=>{
+    card.style.transform="";
+    card.style.boxShadow="";
+  });
+});
+
+/* ============ PARALLAX SHAPES ============ */
+const shapes=[...document.querySelectorAll(".shape")];
+function parallax(){
+  const sy=window.scrollY;
+  shapes.forEach(s=>{
+    const d=+s.dataset.depth||30;
+    s.style.marginTop=(-sy/d*2)+"px";
+  });
+}
+addEventListener("scroll",parallax,{passive:true});
+
+/* ============ PROGRESS + TIMELINE FILL + DOTS ============ */
+const progress=document.getElementById("progress");
+const tprog=document.getElementById("tprog");
+const timelineEl=document.getElementById("timeline");
+const SECTIONS=["s-hero","s-problem","s-philosophy","s-arch","s-journey","s-lessons","s-result"];
+const dotsWrap=document.getElementById("dots");
+SECTIONS.forEach(id=>{
+  const b=document.createElement("button");
+  b.className="dot";b.dataset.target=id;
+  b.addEventListener("click",()=>document.getElementById(id).scrollIntoView({behavior:"smooth"}));
+  dotsWrap.appendChild(b);
+});
+function onScroll(){
+  const h=document.documentElement.scrollHeight-innerHeight;
+  progress.style.width=(Math.min(1,scrollY/h)*100)+"%";
+  if(timelineEl){
+    const r=timelineEl.getBoundingClientRect();
+    const filled=Math.max(0,Math.min(1,(innerHeight*.7-r.top)/r.height));
+    tprog.style.height=(filled*100)+"%";
+  }
+  let cur=SECTIONS[0];
+  for(const id of SECTIONS){
+    const el=document.getElementById(id);
+    if(el&&el.getBoundingClientRect().top<=innerHeight*.4)cur=id;
+  }
+  document.querySelectorAll(".dot").forEach(d=>
+    d.classList.toggle("active",d.dataset.target===cur));
+}
+addEventListener("scroll",onScroll,{passive:true});
+onScroll();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.git/
+.github/
+outputs/
+# The huge raw review CSVs are not needed in the image.
+data/real/reviews_*.csv
+data/real/product_info.csv
+*.zip
+.venv/
+venv/

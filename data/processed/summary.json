@@ -1,0 +1,15 @@
+{
+  "total": 7500,
+  "splits": {
+    "train": 6000,
+    "val": 750,
+    "test": 750
+  },
+  "tasks": [
+    "price_reason",
+    "recommend",
+    "spec_qa",
+    "supplier_pick",
+    "tabular_extract"
+  ]
+}

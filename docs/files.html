@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>structllm-advisory — Project Map</title>
+<style>
+  :root {
+    --paper: #ffffff;
+    --bg: #fafafa;
+    --panel: #f5f5f5;
+    --panel-2: #efefef;
+    --line: #e4e4e4;
+    --line-2: #d6d6d6;
+    --ink: #171717;
+    --ink-2: #404040;
+    --ink-3: #737373;
+    --ink-4: #a3a3a3;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03);
+    --shadow-md: 0 2px 8px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.04);
+    --radius: 10px;
+    --radius-sm: 7px;
+    --mono: "SFMono-Regular", "JetBrains Mono", ui-monospace, Consolas, Menlo, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  .pagelink{position:fixed;top:20px;right:26px;z-index:95;display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:13px;font-weight:500;color:#171717;background:#fff;border:1px solid #d6d6d6;border-radius:22px;padding:9px 18px;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.04),0 1px 3px rgba(0,0,0,.03);transition:all .25s ease;}
+  .pagelink:hover{background:#171717;color:#fff;border-color:#171717;transform:translateY(-2px);}
+  .pagelink svg{transition:transform .25s ease;}
+  .pagelink:hover svg{transform:translateX(-3px);}
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection { background: #e5e5e5; }
+
+  /* ---------- Header ---------- */
+  header {
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    padding: 34px 40px 30px;
+  }
+  .brand {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--ink-3);
+    margin-bottom: 18px;
+  }
+  .brand b { color: var(--ink); font-weight: 600; }
+  .headline {
+    font-size: 30px;
+    font-weight: 680;
+    letter-spacing: -0.028em;
+    line-height: 1.15;
+    color: var(--ink);
+    max-width: 620px;
+  }
+  .subhead {
+    margin-top: 14px;
+    color: var(--ink-3);
+    font-size: 15px;
+    max-width: 600px;
+    line-height: 1.6;
+  }
+  .stats {
+    margin-top: 26px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+  }
+  .stat .num {
+    font-family: var(--mono);
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .stat .lbl {
+    font-size: 12px;
+    color: var(--ink-4);
+    margin-top: 2px;
+    letter-spacing: 0.01em;
+  }
+
+  /* ---------- Tabs ---------- */
+  nav.tabs {
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    padding: 0 40px;
+    display: flex;
+    gap: 4px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .tab {
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink-4);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 15px 14px;
+    cursor: pointer;
+    transition: color .16s ease;
+    letter-spacing: 0.005em;
+  }
+  .tab:hover { color: var(--ink-2); }
+  .tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+  .view { display: none; }
+  .view.active { display: block; animation: fade .22s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- Files layout ---------- */
+  .map {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    min-height: calc(100vh - 240px);
+  }
+  .tree {
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    padding: 14px 14px 48px;
+    overflow-y: auto;
+  }
+  .tree-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--ink-4);
+    padding: 20px 12px 8px;
+    font-weight: 500;
+  }
+  .tree-label:first-child { padding-top: 8px; }
+  .node {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink-2);
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background .13s ease, box-shadow .13s ease;
+    border: 1px solid transparent;
+  }
+  .node:hover { background: var(--panel); }
+  .node.active {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: var(--shadow-sm);
+  }
+  .node.active .marker { border-color: var(--paper); }
+  .node.active .node-run { color: var(--ink-4); }
+  .marker {
+    width: 7px; height: 7px;
+    border: 1.5px solid var(--ink-4);
+    border-radius: 2px;
+    flex-shrink: 0;
+    transition: border-color .13s;
+  }
+  .marker.solid { background: var(--ink-4); border-color: var(--ink-4); }
+  .node.active .marker.solid { background: var(--paper); }
+  .node-name { flex: 1; }
+  .node-run {
+    font-size: 9.5px;
+    color: var(--ink-4);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Detail ---------- */
+  .detail {
+    padding: 40px 48px 72px;
+    overflow-y: auto;
+    max-width: 820px;
+  }
+  .detail-empty {
+    color: var(--ink-4);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    padding-top: 20px;
+  }
+  .crumb {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-4);
+    margin-bottom: 12px;
+    letter-spacing: 0.01em;
+  }
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .fname {
+    font-family: var(--mono);
+    font-size: 23px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 4px 11px;
+    border-radius: 20px;
+    letter-spacing: 0.03em;
+    border: 1px solid var(--line-2);
+  }
+  .badge.working { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .badge.optional { background: var(--paper); color: var(--ink-2); border-color: var(--ink-3); }
+  .badge.reference { background: var(--panel); color: var(--ink-3); }
+  .badge.data { background: var(--panel); color: var(--ink-3); }
+
+  .role {
+    font-size: 16.5px;
+    line-height: 1.62;
+    color: var(--ink);
+    padding: 22px 24px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 30px;
+  }
+
+  .field { margin-bottom: 26px; }
+  .field-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--ink-4);
+    font-weight: 500;
+    margin-bottom: 9px;
+  }
+  .field-body {
+    font-size: 15px;
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+  .field-body code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1.5px 6px;
+    color: var(--ink);
+  }
+
+  .links { display: flex; flex-direction: column; gap: 3px; }
+  .link {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .link:last-child { border-bottom: none; }
+  .link .to {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .link .to.tap { cursor: pointer; border-bottom: 1px dotted var(--ink-4); }
+  .link .to.tap:hover { border-bottom-style: solid; }
+  .link .why { color: var(--ink-3); font-size: 13.5px; }
+
+  .cmd {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--ink);
+    color: #e8e8e8;
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    overflow-x: auto;
+    white-space: pre;
+    line-height: 1.7;
+    box-shadow: var(--shadow-sm);
+  }
+  .cmd .p { color: #8a8a8a; }
+  .cmd .c { color: #7a7a7a; font-style: italic; }
+
+  /* ---------- Architecture ---------- */
+  .wrap { padding: 48px 40px; max-width: 880px; }
+  .h2 {
+    font-size: 22px;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .lead {
+    color: var(--ink-3);
+    font-size: 15px;
+    line-height: 1.65;
+    margin-bottom: 38px;
+    max-width: 600px;
+  }
+  .flow { display: flex; flex-direction: column; }
+  .fnode {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    display: grid;
+    grid-template-columns: 34px 1fr auto;
+    align-items: center;
+    gap: 18px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow .16s ease, transform .16s ease;
+  }
+  .fnode:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .fn-num {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink-4);
+    font-weight: 500;
+  }
+  .fn-title { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--ink); }
+  .fn-desc { font-size: 13.5px; color: var(--ink-3); margin-top: 3px; }
+  .fn-file {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-2);
+    cursor: pointer;
+    padding: 4px 10px;
+    background: var(--panel);
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    transition: background .14s;
+  }
+  .fn-file:hover { background: var(--panel-2); }
+  .fn-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-4);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .connector {
+    width: 1px; height: 22px;
+    background: var(--line-2);
+    margin: 0 auto;
+  }
+
+  /* ---------- Run ---------- */
+  .step {
+    border-left: 1.5px solid var(--line-2);
+    padding: 0 0 30px 26px;
+    position: relative;
+  }
+  .step::before {
+    content: "";
+    position: absolute;
+    left: -6px; top: 3px;
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+  }
+  .step:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .step-n {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-4);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .step-title { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 5px; }
+  .step-note { font-size: 14px; color: var(--ink-3); margin-bottom: 12px; line-height: 1.6; }
+
+  /* ---------- About ---------- */
+  .about-body { max-width: 680px; }
+  .about-body p { color: var(--ink-2); font-size: 15.5px; line-height: 1.72; margin-bottom: 18px; }
+  .about-body p strong { color: var(--ink); font-weight: 600; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 22px;
+    margin-top: 30px;
+    padding: 22px 24px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+  .leg { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
+
+  footer {
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    padding: 22px 40px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-4);
+    letter-spacing: 0.01em;
+  }
+
+  @media (max-width: 820px) {
+    header { padding: 26px 22px; }
+    .headline { font-size: 25px; }
+    nav.tabs { padding: 0 22px; overflow-x: auto; }
+    .map { grid-template-columns: 1fr; }
+    .tree { border-right: none; border-bottom: 1px solid var(--line); max-height: 260px; }
+    .detail { padding: 28px 22px 52px; }
+    .wrap { padding: 32px 22px; }
+    .fnode { grid-template-columns: 28px 1fr; }
+    .fn-tag { display: none; }
+    .stats { gap: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<a class="pagelink" href="index.html">
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M11 7H3M6 4L3 7l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span>Overview</span>
+</a>
+
+<header>
+  <div class="brand"><b>structllm-advisory</b>&nbsp;&nbsp;/&nbsp;&nbsp;project map</div>
+  <div class="headline">A local RAG system for reasoning over structured product data.</div>
+  <div class="subhead">Retrieval, a locally served language model, and rule based answer verification. Select any file to read what it does and how it connects to the rest.</div>
+  <div class="stats">
+    <div class="stat"><div class="num">11</div><div class="lbl">source modules</div></div>
+    <div class="stat"><div class="num">5</div><div class="lbl">example scripts</div></div>
+    <div class="stat"><div class="num">7</div><div class="lbl">documents</div></div>
+    <div class="stat"><div class="num">308</div><div class="lbl">real products tested</div></div>
+    <div class="stat"><div class="num">3</div><div class="lbl">brands compared</div></div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-view="map">Files</button>
+  <button class="tab" data-view="arch">Architecture</button>
+  <button class="tab" data-view="run">Run</button>
+  <button class="tab" data-view="about">About</button>
+</nav>
+
+<div class="view active" id="view-map">
+  <div class="map">
+    <aside class="tree" id="tree"></aside>
+    <section class="detail" id="detail">
+      <div class="detail-empty">Select a file from the list to see its purpose, behavior, and connections.</div>
+    </section>
+  </div>
+</div>
+
+<div class="view" id="view-arch">
+  <div class="wrap">
+    <div class="h2">Pipeline architecture</div>
+    <div class="lead">A query flows through five stages. Each stage is an independent component and the pipeline module only orchestrates them. Retrieval and verification run on CPU, and the language model runs locally through Ollama.</div>
+    <div class="flow" id="flow"></div>
+  </div>
+</div>
+
+<div class="view" id="view-run">
+  <div class="wrap">
+    <div class="h2">Running the system</div>
+    <div class="lead">The retrieval and evaluation loop runs on any machine with Python. The language model stage needs Ollama running locally. Docker packages the whole thing into one image.</div>
+    <div id="steps"></div>
+  </div>
+</div>
+
+<div class="view" id="view-about">
+  <div class="wrap">
+    <div class="h2">About this project</div>
+    <div class="about-body">
+      <p>This project answers a common question for a small team: how to put an open weight language model to work over your own structured data, on a modest budget, with no cloud dependency. Instead of a slide deck, it answers with a system you can run.</p>
+      <p>Every module was built and understood one at a time, then the whole thing was tested end to end on <strong>real data</strong>: 308 skincare products across three brands, CLINIQUE, The Ordinary, and Kiehl's, each with real customer ratings. It runs entirely on a local machine and is packaged as a Docker container.</p>
+      <p>One rule runs through every decision: <strong>measure the cheap option before paying for the expensive one</strong>. Lexical retrieval is measured before dense retrieval. The reranker is kept only where a number justifies it. The language model is checked by a deterministic judge before any heavier verification is considered.</p>
+      <div class="legend">
+        <div class="leg"><span class="marker solid"></span> core module</div>
+        <div class="leg"><span class="marker solid"></span> example script</div>
+        <div class="leg"><span class="marker"></span> documentation</div>
+        <div class="leg"><span class="marker"></span> infrastructure</div>
+        <div class="leg"><span class="marker"></span> data and config</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>structllm-advisory&nbsp;&nbsp;·&nbsp;&nbsp;local RAG over structured data&nbsp;&nbsp;·&nbsp;&nbsp;Python / Ollama / Docker</footer>
+
+<script>
+const FILES = {
+  "src/structllm/data_gen.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "Generates a fully synthetic, seeded product dataset of suppliers, products, market prices, and transactions, used to develop and test the pipeline without any real customer data.",
+    purpose: "Produces an industrial supply catalog where prices, demand, and supplier reliability follow realistic, learnable relationships. A seeded random generator makes every run reproducible.",
+    behavior: "Writes four <code>.jsonl</code> files plus a manifest. Prices are computed from attributes such as pressure, diameter, and material, so the data has genuine structure to reason over.",
+    connects: [["build_instructions.py", "consumes this data to build training examples"], ["rag.py", "indexes these products for retrieval"]],
+    run: '<span class="p">$</span> python -m structllm.data_gen --out data/synthetic --n-products 2000'
+  },
+  "src/structllm/build_instructions.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "Turns raw structured records into instruction examples, where every answer is computed from the data, so the ground truth is exact and free.",
+    purpose: "Bridges raw tables and model training. A model learns a task, and the task has to be written as examples. Five task families are generated: spec questions, price reasoning, supplier choice, recommendation, and structured extraction.",
+    behavior: "Splits the output into train, validation, and test at 80/10/10. Because answers are derived programmatically, no human labeling is needed and the ground truth is perfect.",
+    connects: [["data_gen.py", "reads the synthetic products it produced"], ["finetune.py", "produces the splits it trains on"], ["evaluate.py", "produces the test split it scores against"]],
+    run: '<span class="p">$</span> python -m structllm.build_instructions --out data/processed'
+  },
+  "src/structllm/rag.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "The retrieval engine. Holds three backends: a dependency free TF IDF retriever, a dense embedding retriever, and a cross encoder reranker.",
+    purpose: "Finds the product records most relevant to a query. Lexical search is a strong baseline that needs no GPU. Dense embeddings understand meaning, matching a phrase like high pressure to a numeric rating, or affordable to a low price.",
+    behavior: "<code>TfidfRetriever</code> uses only the standard library. <code>DenseRetriever</code> loads a small embedding model on first use. <code>Reranker</code> re scores candidates with a cross encoder. All three share one interface.",
+    connects: [["data_gen.py", "indexes the products it generated"], ["pipeline.py", "supplies retrieved context to the pipeline"], ["adapters.py", "indexes converted real products too"]],
+    run: '<span class="p">$</span> python -m structllm.rag --query "316SS electric ball valve" -k 5'
+  },
+  "src/structllm/finetune.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "Parameter efficient fine tuning of an open weight model on the instruction dataset. Loads the base model in 4 bit and trains small adapter layers.",
+    purpose: "Adapts a base model to the task cheaply. QLoRA keeps a 4B to 8B model trainable on a single modest GPU by training under one percent of the parameters.",
+    behavior: "Includes a <code>--dry-run</code> mode that validates the config and data shape with no GPU. The Colab notebook is the practical way to run a real training job.",
+    connects: [["build_instructions.py", "trains on its train and validation splits"], ["configs/qwen3_4b_qlora.yaml", "reads hyperparameters from it"]],
+    run: '<span class="p">$</span> python -m structllm.finetune --config configs/qwen3_4b_qlora.yaml --dry-run'
+  },
+  "src/structllm/evaluate.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "An honest, per task evaluation harness. Scores any prediction function with the metric that reflects real value for each task, not a generic loss.",
+    purpose: "You cannot manage what you cannot measure. Different tasks get different metrics: exact match, valid JSON, or ranked overlap.",
+    behavior: "Ships a deterministic baseline that reconstructs answers from the input and scores a perfect one, proving the data is consistent and setting the ceiling a real model should approach.",
+    connects: [["build_instructions.py", "scores against its held out test split"], ["finetune.py", "evaluates the model it produced"]],
+    run: '<span class="p">$</span> python -m structllm.evaluate --split test'
+  },
+  "src/structllm/judge.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "A rule based answer judge, the cheap and deterministic first stage of answer verification. Checks grounding, factual consistency, and format.",
+    purpose: "Catches the most dangerous failure in a RAG system, which is hallucination. It verifies that every product mentioned in an answer exists in the retrieved context, and that any price claim matches the record.",
+    behavior: "Returns a <code>Verdict</code> with a pass or fail, a score from zero to one, and a list of specific problems. The interface stays the same whether it is backed by rules or, later, by a language model judge.",
+    connects: [["pipeline.py", "verifies every answer the pipeline produces"]],
+    run: '<span class="p">$</span> python -m structllm.judge'
+  },
+  "src/structllm/llm.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "A thin client for a locally running Ollama server. Talks to the REST interface on localhost with no cloud dependency and no API key.",
+    purpose: "The generation stage. Takes retrieved context and produces a grounded answer. Thinking mode is off by default so answers are direct.",
+    behavior: "Reads the host from the <code>OLLAMA_HOST</code> environment variable, which is how the Docker container reaches Ollama on the host machine. Uses only the standard library.",
+    connects: [["pipeline.py", "the pipeline calls it to generate answers"], ["Dockerfile", "the container sets OLLAMA_HOST so it reaches the host"]],
+    run: '<span class="p">$</span> python -m structllm.llm   <span class="c"># needs Ollama running</span>'
+  },
+  "src/structllm/pipeline.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "The full pipeline, wiring every component into one flow: query, then retriever, then context, then language model, then judge, then result.",
+    purpose: "Orchestration. Each stage is built and tested on its own, and this module only connects them into a working system.",
+    behavior: "Retrieves relevant products, formats them as context, generates a grounded answer through Ollama, then verifies it with the judge and returns a structured <code>Result</code>.",
+    connects: [["rag.py", "uses the retriever"], ["llm.py", "uses the language model client"], ["judge.py", "uses the judge"]],
+    run: '<span class="p">$</span> python -m structllm.pipeline   <span class="c"># needs Ollama running</span>'
+  },
+  "src/structllm/adapters.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "Maps a real world product CSV into the internal record shape the pipeline expects. Only this file knows the source schema, so the rest of the system never changes.",
+    purpose: "Lets the same pipeline run on real data. The Sephora adapter converts a public product catalog, repairs text encoding, and lets you filter to specific brands.",
+    behavior: "Skips rows missing required fields, maps ratings and reviews into attributes, and can list the top brands so you can choose which to compare.",
+    connects: [["rag.py", "produces the products file that the retriever indexes"], ["real_data_demo.py", "supplies the real products it runs on"]],
+    run: '<span class="p">$</span> python -m structllm.adapters product_info.csv --brands "CLINIQUE" "The Ordinary"'
+  },
+  "src/structllm/cli.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "One entry point for the whole pipeline. Exposes generate, build, retrieve, evaluate, train, and a combined pipeline command.",
+    purpose: "Convenience. Wraps the individual modules behind short subcommands instead of long module paths.",
+    behavior: "<code>structllm pipeline</code> runs generate, build, and evaluate from end to end in one command, reproducing the project from scratch.",
+    connects: [["data_gen.py", "wraps its generation step"], ["build_instructions.py", "wraps its build step"], ["evaluate.py", "wraps its evaluation step"]],
+    run: '<span class="p">$</span> python -m structllm.cli pipeline'
+  },
+  "src/structllm/__init__.py": {
+    group: "core", status: "working", folder: "src/structllm", solid: true,
+    role: "Package initializer. Declares the version and the public module surface.",
+    purpose: "Marks the folder as a Python package and documents what the package contains.",
+    behavior: "Sets the version and the public names. No runtime logic.",
+    connects: [],
+    run: null
+  },
+  "examples/compare_retrievers.py": {
+    group: "example", status: "working", folder: "examples", solid: true,
+    role: "Compares lexical retrieval against semantic retrieval on the same queries, side by side.",
+    purpose: "Demonstrates where meaning based search wins. On keyword queries both do well, and on descriptive queries such as something durable for high pressure the dense retriever pulls ahead.",
+    behavior: "Prints both rankings for each query so the difference is visible. The first run downloads a small embedding model.",
+    connects: [["rag.py", "exercises both retriever backends"]],
+    run: '<span class="p">$</span> python examples/compare_retrievers.py'
+  },
+  "examples/rerank_demo.py": {
+    group: "example", status: "working", folder: "examples", solid: true,
+    role: "A two stage retrieval demo. A fast retriever fetches a wide set of candidates, then a cross encoder reranker reorders the top ones.",
+    purpose: "Shows the retriever then reranker pattern and makes the reranker effect visible by printing the ranking before and after.",
+    behavior: "Downloads a small cross encoder on first run, reorders the candidates, and shows the change.",
+    connects: [["rag.py", "uses the dense retriever and the reranker"]],
+    run: '<span class="p">$</span> python examples/rerank_demo.py'
+  },
+  "examples/eval_rerank.py": {
+    group: "example", status: "working", folder: "examples", solid: true,
+    role: "Measures the reranker effect with numbers: precision on a required attribute, before versus after reranking.",
+    purpose: "Turns an impression into evidence. A first metric that only checked the category showed no change and hid the problem. An attribute level metric revealed the reranker dropping precision by thirty points on this data.",
+    behavior: "Prints an up, down, or equal per query and an average verdict. The documented result is that a general reranker hurts on specialized vocabulary.",
+    connects: [["rag.py", "measures its retriever and reranker"], ["docs/06-reranker-case-study.md", "the write up of this result"]],
+    run: '<span class="p">$</span> python examples/eval_rerank.py'
+  },
+  "examples/real_data_demo.py": {
+    group: "example", status: "working", folder: "examples", solid: true,
+    role: "Runs the full pipeline on the real skincare data, asking brand comparison questions across three brands.",
+    purpose: "The system running on real products with real customer ratings, not synthetic data. This is the end to end proof.",
+    behavior: "Loads the converted real records, builds the retrieval index, generates answers through Ollama, and reports the retrieved context, the answer, and the verdict.",
+    connects: [["adapters.py", "runs on the products it converted"], ["rag.py", "retrieves over real products"], ["llm.py", "generates the answers"], ["judge.py", "verifies them"]],
+    run: '<span class="p">$</span> python examples/real_data_demo.py   <span class="c"># needs Ollama</span>'
+  },
+  "examples/end_to_end_demo.py": {
+    group: "example", status: "working", folder: "examples", solid: true,
+    role: "A self contained walkthrough with no GPU: generate data, index it, answer grounded queries by retrieval, and score the baseline.",
+    purpose: "The show me it works script for the synthetic pipeline, running in seconds with no training and no API calls.",
+    behavior: "Chains data generation, retrieval, and evaluation, printing each stage as it goes.",
+    connects: [["data_gen.py", "generates the data"], ["rag.py", "retrieves"], ["evaluate.py", "scores the baseline"]],
+    run: '<span class="p">$</span> python examples/end_to_end_demo.py'
+  },
+  "docs/01-model-selection.md": {
+    group: "doc", status: "reference", folder: "docs", solid: false,
+    role: "Guidance on choosing an open weight model family for structured data reasoning, and how to evaluate candidates on your own task.",
+    purpose: "Advises picking the smallest model that clears a bar measured on your own evaluation set, not a leaderboard.",
+    behavior: "Covers the Qwen3, Mistral, and Llama families with practical memory sizing.",
+    connects: [], run: null
+  },
+  "docs/02-finetuning-pipeline.md": {
+    group: "doc", status: "reference", folder: "docs", solid: false,
+    role: "The realistic path from raw records to a trained adapter: data preparation, method choice, compute, and cost.",
+    purpose: "Explains why data preparation is most of the work and why QLoRA is the budget default.",
+    behavior: "Walks the pipeline stage by stage with the actual config that was used.",
+    connects: [], run: null
+  },
+  "docs/03-infrastructure.md": {
+    group: "doc", status: "reference", folder: "docs", solid: false,
+    role: "Self hosted versus cloud GPU, memory sizing, and the difference between training and inference compute.",
+    purpose: "Helps decide when to rent and when to buy, with representative GPU pricing.",
+    behavior: "Separates bursty training from steady inference and gives a starting stack for a small budget.",
+    connects: [], run: null
+  },
+  "docs/04-phased-roadmap.md": {
+    group: "doc", status: "reference", folder: "docs", solid: false,
+    role: "Milestones and decision gates for building the system, scaling spend along the cheapest axis that moves the metric.",
+    purpose: "Reframes small model then scale as cheapest method that works, then more only if an evaluation gate says so.",
+    behavior: "Lays out phases from defining the bar to hardening and serving.",
+    connects: [], run: null
+  },
+  "docs/05-what-not-to-do.md": {
+    group: "doc", status: "reference", folder: "docs", solid: false,
+    role: "The common and expensive mistakes early teams make on language model infrastructure, and how to avoid them.",
+    purpose: "The negative space. The cheapest mistakes are the ones you never make.",
+    behavior: "Lists seven recurring failures and direct answers to the questions a consultant gets asked.",
+    connects: [], run: null
+  },
+  "docs/06-reranker-case-study.md": {
+    group: "doc", status: "reference", folder: "docs", solid: false,
+    role: "A record of adding a reranker, measuring it, and finding that it degrades precision on this data.",
+    purpose: "Kept because the negative result is more instructive than a working feature. It documents the metric blindness lesson too.",
+    behavior: "Shows the before and after numbers and explains why a general reranker fails on codes like 316SS.",
+    connects: [["eval_rerank.py", "the script that produced these numbers"]],
+    run: null
+  },
+  "docs/07-architecture.md": {
+    group: "doc", status: "reference", folder: "docs", solid: false,
+    role: "The system architecture: each component, what it does, and how data flows between them.",
+    purpose: "A single reference for how the retrieval, generation, and verification stages fit together.",
+    behavior: "Describes the query lifecycle and the swap points where components can be replaced.",
+    connects: [["pipeline.py", "the module that implements this flow"]],
+    run: null
+  },
+  "Dockerfile": {
+    group: "infra", status: "working", folder: "root", solid: false,
+    role: "The recipe that builds the container image. It holds the code and dependencies, while the language model runs on the host, which keeps the image lean.",
+    purpose: "Makes the system run the same way on any machine with one command, with no manual environment setup.",
+    behavior: "Installs dependencies first for layer caching, copies the source and the converted data, sets the path and the Ollama host, and defaults to the real data demo.",
+    connects: [["llm.py", "sets OLLAMA_HOST so the container reaches host Ollama"], ["requirements.txt", "installs the listed dependencies"]],
+    run: '<span class="p">$</span> docker build -t structllm .\n<span class="p">$</span> docker run --rm --add-host=host.docker.internal:host-gateway structllm'
+  },
+  "configs/qwen3_4b_qlora.yaml": {
+    group: "data", status: "data", folder: "configs", solid: false,
+    role: "Hyperparameters for the fine tuning run: base model, adapter rank, quantization, and optimizer settings.",
+    purpose: "Keeps the training configuration in one editable file, tuned for a single 24GB GPU.",
+    behavior: "Read by the fine tune module. Change the base model or the ranks here without touching code.",
+    connects: [["finetune.py", "reads these hyperparameters"]],
+    run: null
+  },
+  "tests/test_pipeline.py": {
+    group: "infra", status: "working", folder: "tests", solid: false,
+    role: "End to end tests covering data generation, instruction building, retrieval, and evaluation. CPU only, no GPU.",
+    purpose: "Guards the core pipeline against regressions and confirms the synthetic data stays internally consistent.",
+    behavior: "Verifies deterministic generation, correct splits, retriever relevance, and that the baseline scores near perfect.",
+    connects: [["data_gen.py", "tests it"], ["rag.py", "tests it"], ["evaluate.py", "tests it"]],
+    run: '<span class="p">$</span> pytest -v'
+  },
+  "structllm_train_colab.ipynb": {
+    group: "infra", status: "working", folder: "root", solid: false,
+    role: "A Colab notebook that fine tunes a Qwen3 model on the instruction data using a free GPU, then lets you query the trained model.",
+    purpose: "The practical way to run a real training job, since local machines often lack a suitable GPU.",
+    behavior: "Installs dependencies, uploads the dataset, trains with QLoRA, evaluates on the test split, and downloads the adapter.",
+    connects: [["build_instructions.py", "trains on its output splits"], ["finetune.py", "mirrors its training logic"]],
+    run: null
+  },
+  "data/synthetic/products.jsonl": {
+    group: "data", status: "data", folder: "data/synthetic", solid: false,
+    role: "The generated synthetic product catalog used for development and testing.",
+    purpose: "A reproducible dataset with learnable structure, produced by the data generator.",
+    behavior: "One JSON record per line. Regenerate it any time from the seed.",
+    connects: [["data_gen.py", "produced by it"], ["rag.py", "indexed by it"]],
+    run: null
+  },
+  "data/real/products.jsonl": {
+    group: "data", status: "data", folder: "data/real", solid: false,
+    role: "The converted real skincare products, across three brands, that the system was tested on.",
+    purpose: "Real products with real customer ratings, produced by the adapter from the public CSV.",
+    behavior: "The same internal shape as the synthetic data, so the pipeline runs unchanged.",
+    connects: [["adapters.py", "produced by it"], ["real_data_demo.py", "consumed by it"]],
+    run: null
+  }
+};
+
+const GROUPS = [
+  ["core", "Core modules"],
+  ["example", "Example scripts"],
+  ["doc", "Documentation"],
+  ["infra", "Infrastructure"],
+  ["data", "Data and config"]
+];
+
+const tree = document.getElementById("tree");
+GROUPS.forEach(([g, label]) => {
+  const entries = Object.entries(FILES).filter(([, f]) => f.group === g);
+  if (!entries.length) return;
+  const lab = document.createElement("div");
+  lab.className = "tree-label";
+  lab.textContent = label;
+  tree.appendChild(lab);
+  entries.forEach(([path, f]) => {
+    const node = document.createElement("div");
+    node.className = "node";
+    node.dataset.path = path;
+    node.innerHTML =
+      `<span class="marker ${f.solid ? 'solid' : ''}"></span>` +
+      `<span class="node-name">${path.split("/").pop()}</span>` +
+      (f.run ? `<span class="node-run">run</span>` : ``);
+    node.addEventListener("click", () => select(path));
+    tree.appendChild(node);
+  });
+});
+
+const detail = document.getElementById("detail");
+function select(path) {
+  const f = FILES[path];
+  if (!f) return;
+  document.querySelectorAll(".node").forEach(n =>
+    n.classList.toggle("active", n.dataset.path === path));
+
+  const labels = { working: "working", optional: "optional", reference: "reference", data: "data" };
+  let h = "";
+  h += `<div class="crumb">${f.folder}/</div>`;
+  h += `<div class="title-row"><span class="fname">${path.split("/").pop()}</span>`;
+  h += `<span class="badge ${f.status}">${labels[f.status]}</span></div>`;
+  h += `<div class="role">${f.role}</div>`;
+  h += `<div class="field"><div class="field-label">Purpose</div><div class="field-body">${f.purpose}</div></div>`;
+  h += `<div class="field"><div class="field-label">Behavior</div><div class="field-body">${f.behavior}</div></div>`;
+
+  if (f.connects && f.connects.length) {
+    h += `<div class="field"><div class="field-label">Connects to</div><div class="links">`;
+    f.connects.forEach(([target, why]) => {
+      const full = resolve(target);
+      const tap = full && FILES[full];
+      h += `<div class="link">` +
+        (tap ? `<span class="to tap" data-goto="${full}">${target}</span>` : `<span class="to">${target}</span>`) +
+        `<span class="why">${why}</span></div>`;
+    });
+    h += `</div></div>`;
+  }
+  if (f.run) {
+    h += `<div class="field"><div class="field-label">Run</div><div class="cmd">${f.run}</div></div>`;
+  }
+  detail.innerHTML = h;
+  detail.scrollTop = 0;
+  detail.querySelectorAll("[data-goto]").forEach(b =>
+    b.addEventListener("click", () => select(b.dataset.goto)));
+}
+function resolve(name) {
+  if (FILES[name]) return name;
+  return Object.keys(FILES).find(p => p.split("/").pop() === name) || null;
+}
+
+const FLOW = [
+  ["01", "User query", "A natural language question", null],
+  ["02", "Retriever", "Finds relevant product records with lexical or dense search", "rag.py"],
+  ["03", "Context", "Retrieved records formatted for the model", "pipeline.py"],
+  ["04", "Language model", "Generates a grounded answer through local Ollama", "llm.py"],
+  ["05", "Judge", "Verifies grounding, consistency, and format", "judge.py"]
+];
+const flow = document.getElementById("flow");
+FLOW.forEach((row, i) => {
+  const [num, title, desc, file] = row;
+  const n = document.createElement("div");
+  n.className = "fnode";
+  n.innerHTML =
+    `<div class="fn-num">${num}</div>` +
+    `<div><div class="fn-title">${title}</div><div class="fn-desc">${desc}</div></div>` +
+    (file ? `<div class="fn-file" data-goto="src/structllm/${file}">${file}</div>` : `<div class="fn-tag">input</div>`);
+  flow.appendChild(n);
+  if (i < FLOW.length - 1) {
+    const c = document.createElement("div");
+    c.className = "connector";
+    flow.appendChild(c);
+  }
+});
+flow.querySelectorAll("[data-goto]").forEach(b =>
+  b.addEventListener("click", () => { switchView("map"); select(b.dataset.goto); }));
+
+const STEPS = [
+  ["Step 1", "Install", "The core loop needs only Python and a couple of light dependencies.",
+   '<span class="p">$</span> pip install -e ".[dev]"'],
+  ["Step 2", "Generate and evaluate, no GPU", "Build the synthetic data and score the baseline. Runs in seconds.",
+   '<span class="p">$</span> python -m structllm.cli pipeline'],
+  ["Step 3", "Start Ollama and pull a model", "The generation stage needs a local model served by Ollama.",
+   '<span class="p">$</span> ollama pull qwen3:1.7b'],
+  ["Step 4", "Run on real data", "Convert a product CSV, then run the full pipeline over it.",
+   '<span class="p">$</span> python -m structllm.adapters product_info.csv --brands "CLINIQUE" "The Ordinary"\n<span class="p">$</span> python examples/real_data_demo.py'],
+  ["Step 5", "Package with Docker", "Build the image and run the container against host Ollama.",
+   '<span class="p">$</span> docker build -t structllm .\n<span class="p">$</span> docker run --rm --add-host=host.docker.internal:host-gateway structllm']
+];
+const steps = document.getElementById("steps");
+STEPS.forEach(([n, title, note, cmd]) => {
+  const s = document.createElement("div");
+  s.className = "step";
+  s.innerHTML = `<div class="step-n">${n}</div><div class="step-title">${title}</div><div class="step-note">${note}</div><div class="cmd">${cmd}</div>`;
+  steps.appendChild(s);
+});
+
+function switchView(v) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.view === v));
+  document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === "view-" + v));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => switchView(t.dataset.view)));
+
+select("src/structllm/pipeline.py");
+</script>
+</body>
+</html>

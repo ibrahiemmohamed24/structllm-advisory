@@ -1,0 +1,12 @@
+# Core runtime for the pipeline: data generation, retrieval, evaluation, and the
+# web interface. Training dependencies are kept separate in requirements-train.txt
+# and are only needed to run a fine tuning job.
+
+# Config parsing for the pipeline and CLI.
+pyyaml>=6.0
+
+# Dense retrieval and the cross encoder reranker.
+sentence-transformers>=2.2.0
+
+# The web interface that serves the question box.
+flask>=3.0.0

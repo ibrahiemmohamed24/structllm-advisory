@@ -1,0 +1,24 @@
+# QLoRA fine-tuning config for Qwen3-4B-Instruct on the structured-reasoning set.
+# Tuned for a single 24GB GPU (e.g. RTX 4090 / L4 / A10G).
+base_model: "Qwen/Qwen3-4B-Instruct"
+data_dir: "data/processed"
+output_dir: "outputs/qwen3-4b-structllm"
+
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+
+load_in_4bit: true
+bnb_4bit_compute_dtype: "bfloat16"
+bnb_4bit_quant_type: "nf4"
+
+max_seq_len: 1024
+epochs: 3.0
+lr: 0.0002
+batch_size: 8
+grad_accum: 4
+warmup_ratio: 0.03
+weight_decay: 0.0
+logging_steps: 20
+save_steps: 200
+seed: 42

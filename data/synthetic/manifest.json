@@ -1,0 +1,24 @@
+{
+  "seed": 42,
+  "counts": {
+    "suppliers": 40,
+    "products": 500,
+    "market_rows": 120,
+    "transactions": 2000
+  },
+  "categories": [
+    "hydraulic_hose",
+    "ball_valve",
+    "bearing",
+    "industrial_pump"
+  ],
+  "regions": [
+    "DE",
+    "IT",
+    "PL",
+    "TR",
+    "CN",
+    "IN",
+    "US"
+  ]
+}

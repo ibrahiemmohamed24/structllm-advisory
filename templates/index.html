@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>structllm-advisory — Ask</title>
+<style>
+  :root {
+    --paper:#fff; --bg:#fafafa; --panel:#f5f5f5; --panel2:#efefef;
+    --line:#e4e4e4; --line2:#d6d6d6;
+    --ink:#171717; --ink2:#404040; --ink3:#737373; --ink4:#a3a3a3;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.04),0 1px 3px rgba(0,0,0,.03);
+    --shadow-md:0 2px 8px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);
+    --radius:12px; --radius-sm:8px;
+    --mono:"SFMono-Regular","JetBrains Mono",ui-monospace,Consolas,Menlo,monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;}
+  ::selection{background:#e5e5e5;}
+
+  .top{background:var(--paper);border-bottom:1px solid var(--line);padding:30px 40px 26px;}
+  .brand{font-family:var(--mono);font-size:14px;color:var(--ink3);margin-bottom:14px;letter-spacing:.01em;}
+  .brand b{color:var(--ink);font-weight:600;}
+  .h1{font-size:27px;font-weight:680;letter-spacing:-.025em;line-height:1.15;color:var(--ink);}
+  .sub{margin-top:11px;color:var(--ink3);font-size:14.5px;max-width:600px;}
+  .meta{margin-top:18px;font-family:var(--mono);font-size:12px;color:var(--ink4);}
+  .meta b{color:var(--ink2);font-weight:500;}
+
+  .container{max-width:840px;margin:0 auto;padding:34px 40px 80px;}
+
+  /* Ask box */
+  .askbox{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-md);padding:8px;display:flex;gap:8px;align-items:stretch;}
+  .askbox input{flex:1;border:none;outline:none;background:none;font-family:var(--sans);font-size:16px;color:var(--ink);padding:14px 16px;}
+  .askbox input::placeholder{color:var(--ink4);}
+  .askbtn{font-family:var(--sans);font-size:14.5px;font-weight:600;color:var(--paper);background:var(--ink);border:none;border-radius:var(--radius-sm);padding:0 26px;cursor:pointer;transition:opacity .15s,transform .05s;white-space:nowrap;}
+  .askbtn:hover{opacity:.88;}
+  .askbtn:active{transform:scale(.98);}
+  .askbtn:disabled{opacity:.4;cursor:default;}
+
+  .hint{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .hint-label{font-family:var(--mono);font-size:11px;color:var(--ink4);text-transform:uppercase;letter-spacing:.06em;margin-right:2px;}
+  .chip{font-size:12.5px;color:var(--ink2);background:var(--paper);border:1px solid var(--line2);border-radius:20px;padding:6px 13px;cursor:pointer;transition:background .13s,border-color .13s;}
+  .chip:hover{background:var(--panel);border-color:var(--ink4);}
+
+  /* States */
+  .status{margin-top:34px;font-family:var(--mono);font-size:13.5px;color:var(--ink3);display:none;align-items:center;gap:12px;}
+  .status.show{display:flex;}
+  .spinner{width:15px;height:15px;border:2px solid var(--line2);border-top-color:var(--ink);border-radius:50%;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .error{margin-top:28px;background:var(--panel);border:1px solid var(--line2);border-left:3px solid var(--ink);border-radius:var(--radius-sm);padding:16px 18px;font-size:14px;color:var(--ink2);display:none;}
+  .error.show{display:block;}
+
+  .results{margin-top:38px;display:none;}
+  .results.show{display:block;animation:rise .3s ease;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  .block-label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink4);font-weight:500;margin-bottom:11px;}
+
+  .answer{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:24px 26px;font-size:16px;line-height:1.7;color:var(--ink);white-space:pre-wrap;}
+  .answer strong{font-weight:600;}
+
+  .verdict{margin-top:16px;display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12.5px;color:var(--ink3);}
+  .vdot{width:8px;height:8px;border-radius:50%;background:var(--ink);}
+  .vdot.warn{background:var(--ink4);}
+  .vprob{color:var(--ink4);}
+
+  .retrieved{margin-top:34px;}
+  .ritem{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:var(--shadow-sm);padding:14px 18px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:4px 18px;align-items:baseline;transition:box-shadow .15s;}
+  .ritem:hover{box-shadow:var(--shadow-md);}
+  .rname{font-size:14.5px;font-weight:600;color:var(--ink);}
+  .rprice{font-family:var(--mono);font-size:14px;color:var(--ink);text-align:right;}
+  .rmeta{font-family:var(--mono);font-size:12px;color:var(--ink3);}
+  .rrating{font-family:var(--mono);font-size:12px;color:var(--ink3);text-align:right;}
+
+  @media (max-width:640px){
+    .top{padding:24px 20px;}
+    .container{padding:26px 20px 60px;}
+    .h1{font-size:23px;}
+    .askbox{flex-direction:column;}
+    .askbtn{padding:13px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand"><b>structllm-advisory</b>&nbsp;&nbsp;/&nbsp;&nbsp;ask the system</div>
+  <div class="h1">Ask about the products.</div>
+  <div class="sub">Your question runs through the real pipeline: semantic retrieval, a local language model, and a grounding check. Answers come only from the indexed products.</div>
+  <div class="meta"><b>{{ product_count }}</b> products indexed across <b>{{ brands|length }}</b> brands: {{ brands|join(", ") }}</div>
+</div>
+
+<div class="container">
+  <div class="askbox">
+    <input id="q" type="text" placeholder="e.g. which brand has the best rated gentle cleanser?" autocomplete="off">
+    <button class="askbtn" id="go">Ask</button>
+  </div>
+
+  <div class="hint">
+    <span class="hint-label">Try</span>
+    <span class="chip">Cheapest vitamin C serum?</span>
+    <span class="chip">Best rated moisturizer under $40</span>
+    <span class="chip">Compare cleansers across the three brands</span>
+  </div>
+
+  <div class="status" id="status"><span class="spinner"></span><span id="statusText">Running the pipeline...</span></div>
+  <div class="error" id="error"></div>
+
+  <div class="results" id="results">
+    <div>
+      <div class="block-label">Answer</div>
+      <div class="answer" id="answer"></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="retrieved">
+      <div class="block-label">Retrieved products</div>
+      <div id="retrieved"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const q = document.getElementById("q");
+const go = document.getElementById("go");
+const statusEl = document.getElementById("status");
+const statusText = document.getElementById("statusText");
+const errorEl = document.getElementById("error");
+const results = document.getElementById("results");
+const answerEl = document.getElementById("answer");
+const verdictEl = document.getElementById("verdict");
+const retrievedEl = document.getElementById("retrieved");
+
+function esc(s){ return (s==null?"":String(s)).replace(/[&<>]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function bold(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>"); }
+
+async function ask(query){
+  if(!query.trim()) return;
+  errorEl.classList.remove("show");
+  results.classList.remove("show");
+  statusEl.classList.add("show");
+  go.disabled = true;
+
+  try {
+    const r = await fetch("/ask", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({query})
+    });
+    const data = await r.json();
+    statusEl.classList.remove("show");
+    go.disabled = false;
+
+    if(!r.ok || data.error){
+      errorEl.textContent = data.error || "Something went wrong.";
+      errorEl.classList.add("show");
+      return;
+    }
+
+    answerEl.innerHTML = bold(data.answer);
+
+    const v = data.verdict;
+    if(v.passed){
+      verdictEl.innerHTML = '<span class="vdot"></span> Verified: every product and price checked against the records';
+    } else {
+      let probs = (v.problems||[]).map(esc).join("; ");
+      verdictEl.innerHTML = '<span class="vdot warn"></span> Check <span class="vprob">'+ (probs||"see details") +'</span>';
+    }
+
+    retrievedEl.innerHTML = "";
+    (data.retrieved||[]).forEach(p=>{
+      const div = document.createElement("div");
+      div.className = "ritem";
+      const rating = (p.rating!=null? p.rating : "NA");
+      div.innerHTML =
+        '<div class="rname">'+esc(p.name)+'</div>'+
+        '<div class="rprice">$'+esc(p.price)+'</div>'+
+        '<div class="rmeta">'+esc(p.brand)+'  ·  '+esc(p.category)+'</div>'+
+        '<div class="rrating">'+esc(rating)+'   ('+esc(p.reviews)+')</div>';
+      retrievedEl.appendChild(div);
+    });
+
+    results.classList.add("show");
+  } catch(err){
+    statusEl.classList.remove("show");
+    go.disabled = false;
+    errorEl.textContent = "Could not reach the server. Is app.py still running?";
+    errorEl.classList.add("show");
+  }
+}
+
+go.addEventListener("click", ()=>ask(q.value));
+q.addEventListener("keydown", e=>{ if(e.key==="Enter") ask(q.value); });
+document.querySelectorAll(".chip").forEach(c=>
+  c.addEventListener("click", ()=>{ q.value = c.textContent; ask(q.value); }));
+</script>
+</body>
+</html>
